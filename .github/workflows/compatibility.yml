@@ -1,0 +1,24 @@
+name: Compatibility
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check host contracts
+        run: |
+          bash tests/host-checks.sh
+      - uses: arduino/setup-arduino-cli@81d310742121c928ea9c8bbd407b4217b432ae02
+      - name: Install board package
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr@1.8.7
+      - name: Compile and link sketches
+        run: |
+          arduino-cli compile -b arduino:avr:uno --library . examples/ina219_alert_interrupt
+          arduino-cli compile -b arduino:avr:uno --library . examples/ina228_alert_interrupt

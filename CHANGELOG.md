@@ -2,6 +2,10 @@
 
 All notable changes to the **INA Series Sensor** library are documented here.
 
+## 0.6.0
+
+Correct measurement formats and channel scaling. Propagate I2C failures. Migration required for INA219, INA220 and INA220-Q1 users. These parts have no ALERT output. Remove the old alert wiring and use polling, which can miss short excursions.
+
 ## [0.5.4] - 2026-06-22
 
 ### Added
