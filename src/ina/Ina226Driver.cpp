@@ -24,7 +24,8 @@ Result Ina226Driver::writeAlertLimit(uint16_t v) {
 
 Result Ina226Driver::setAlertLatch(bool enable) {
   uint16_t m = 0;
-  (void)readMaskEnable(m);
+  const Result readResult = readMaskEnable(m);
+  if (!readResult.ok()) return readResult;
   if (enable) m |= MASK_LEN;
   else m &= (uint16_t)~MASK_LEN;
   return writeMaskEnable(m);
@@ -32,7 +33,8 @@ Result Ina226Driver::setAlertLatch(bool enable) {
 
 Result Ina226Driver::setAlertPolarityActiveHigh(bool enable) {
   uint16_t m = 0;
-  (void)readMaskEnable(m);
+  const Result readResult = readMaskEnable(m);
+  if (!readResult.ok()) return readResult;
   if (enable) m |= MASK_APOL;
   else m &= (uint16_t)~MASK_APOL;
   return writeMaskEnable(m);
@@ -115,6 +117,7 @@ Result Ina226Driver::alertEnablePowerOver_W(float limit_W, const AlertConfig& cf
   // caller should compute and use writeAlertLimit() directly if they need exact control.
   // For a "simple" helper we treat limit_W as unsupported unless extended with calibration context.
   (void)limit_W;
+  (void)cfg;
   return Result::Err(Status::Unsupported);
 }
 

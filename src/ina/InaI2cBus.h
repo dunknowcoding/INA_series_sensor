@@ -52,11 +52,11 @@ public:
 
   Result writeU16(uint8_t addr7, uint8_t reg, uint16_t val) {
     Wire.beginTransmission(addr7);
-    Wire.write(reg);
-    Wire.write((uint8_t)((val >> 8) & 0xFF));
-    Wire.write((uint8_t)(val & 0xFF));
+    const bool queued = Wire.write(reg) == 1 &&
+                        Wire.write(static_cast<uint8_t>(val >> 8)) == 1 &&
+                        Wire.write(static_cast<uint8_t>(val)) == 1;
     const int ec = Wire.endTransmission(true);
-    return ec == 0 ? Result::OK() : Result::Err(Status::BusError, (uint32_t)ec);
+    return queued && ec == 0 ? Result::OK() : Result::Err(Status::BusError, (uint32_t)ec);
   }
 };
 

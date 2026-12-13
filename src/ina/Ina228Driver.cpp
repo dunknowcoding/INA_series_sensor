@@ -102,7 +102,8 @@ uint16_t Ina228Driver::tempToTempLimitRaw_cC(float temp_C) {
 
 Result Ina228Driver::setAlertLatch(bool enable) {
   uint16_t d = 0;
-  (void)readDiagAlrt(d);
+  const Result readResult = readDiagAlrt(d);
+  if (!readResult.ok()) return readResult;
   if (enable) d |= DIAG_ALATCH;
   else d &= (uint16_t)~DIAG_ALATCH;
   return writeDiagAlrt(d);
@@ -110,7 +111,8 @@ Result Ina228Driver::setAlertLatch(bool enable) {
 
 Result Ina228Driver::setAlertPolarityActiveHigh(bool enable) {
   uint16_t d = 0;
-  (void)readDiagAlrt(d);
+  const Result readResult = readDiagAlrt(d);
+  if (!readResult.ok()) return readResult;
   if (enable) d |= DIAG_APOL;
   else d &= (uint16_t)~DIAG_APOL;
   return writeDiagAlrt(d);
@@ -119,7 +121,8 @@ Result Ina228Driver::setAlertPolarityActiveHigh(bool enable) {
 Result Ina228Driver::applyAlertConfig(const AlertConfig& cfg, bool enableConversionReady) {
   uint16_t d = 0;
   // Preserve MEMSTAT bit 0 default (1) by reading then rewriting with changes.
-  (void)readDiagAlrt(d);
+  const Result readResult = readDiagAlrt(d);
+  if (!readResult.ok()) return readResult;
 
   // Clear output-control bits we own, then re-apply.
   d &= (uint16_t)~(DIAG_ALATCH | DIAG_APOL | DIAG_CNVR);

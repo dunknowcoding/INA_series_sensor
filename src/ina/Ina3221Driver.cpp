@@ -102,8 +102,9 @@ Result Ina3221Driver::enableCriticalOverCurrent_A(uint8_t ch1to3, float limit_A,
   const Result r1 = writeCriticalLimitRaw(ch1to3, raw);
   if (!r1.ok()) return r1;
   uint16_t m = 0;
-  (void)readMaskEnableRaw(m);  // read does clear CF/SF/WF/CVRF flags per datasheet
-  m |= ME_CEN;                 // enable critical alert pin function
+  const Result readResult = readMaskEnableRaw(m);
+  if (!readResult.ok()) return readResult;
+  m |= ME_CEN;  // latch critical alerts
   return writeMaskEnableRaw(m);
 }
 
@@ -116,8 +117,9 @@ Result Ina3221Driver::enableWarningOverCurrent_A(uint8_t ch1to3, float limit_A, 
   const Result r1 = writeWarningLimitRaw(ch1to3, raw);
   if (!r1.ok()) return r1;
   uint16_t m = 0;
-  (void)readMaskEnableRaw(m);
-  m |= ME_WEN;  // enable warning alert pin function
+  const Result readResult = readMaskEnableRaw(m);
+  if (!readResult.ok()) return readResult;
+  m |= ME_WEN;  // latch warning alerts
   return writeMaskEnableRaw(m);
 }
 
@@ -159,7 +161,8 @@ Result Ina3221Driver::enableSummationAlert_uV(float limit_uV, bool ch1, bool ch2
   Result r = writeShuntVoltageSumLimitRaw(raw);
   if (!r.ok()) return r;
   uint16_t m = 0;
-  (void)readMaskEnableRaw(m);
+  const Result readResult = readMaskEnableRaw(m);
+  if (!readResult.ok()) return readResult;
   m &= (uint16_t)~(ME_SCC1 | ME_SCC2 | ME_SCC3);
   if (ch1) m |= ME_SCC1;
   if (ch2) m |= ME_SCC2;
