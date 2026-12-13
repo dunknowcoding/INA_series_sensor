@@ -4,34 +4,19 @@
 #include <Wire.h>
 #include "InaSerialLineReader.h"
 
-/**
- * @brief CH1-only sensor driver for INA2227 / INA4230 / INA4235 with
- *        optional JSONL serial streaming.
- *
- * Simple two-register path: shunt voltage at 0x01 (signed field in bits
- * [15:3], LSB = 40 µV) and bus voltage at 0x02 ((raw >> 3) & 0x1FFF,
- * LSB = 8 mV).
- * Current is computed in software: shuntV / Rshunt.
- *
- * Two usage modes — can be combined:
- *
- * **Mode A – JSONL streaming (for NiusRobotLab_INA_monitor):**
- *   Call tick() in loop(). The host sends START/STOP/SR commands over Serial
- *   and the bridge emits JSON Lines measurement data at the requested rate.
- *
- * **Mode B – Standalone direct reading (no Serial output):**
- *   Call readBusVoltage(), readCurrent(), readPower(), etc. from your own
- *   code to obtain measurement values.
- *
- * @note These chips have no calibration register and no documented
- *       conversion-ready flag, so dataReady() is not provided.
- */
+#include "Ina16Format.h"
+
+// 16-bit bridge for INA2227/4230/4235 channel 1 and INA233/237/238/239.
+// Pass the exact part name (including -Q1 where applicable) and address.
+// For INA239 pass the SPI chip select pin in place of the I2C address.
+// begin() preserves the conversion settings. Check ready() before use.
+// Failed I2C reads return NAN and do not produce streaming samples.
 class InaBridgeCh1 {
 public:
   InaBridgeCh1(const char* chipJson, const char* infoMsg, uint8_t i2cAddr = 0x40);
 
   /**
-   * @brief Initialize I2C bus, probe the chip, apply default config,
+   * @brief Initialize I2C bus, or SPI, probe the chip,
    *        and print an INFO line on Serial.
    * @param pinSda  SDA pin (ESP32: GPIO remapping; others: ignored, uses board default).
    * @param pinScl  SCL pin (ESP32: GPIO remapping; others: ignored, uses board default).
@@ -49,6 +34,10 @@ public:
    *        Call once per loop() iteration.
    */
   void tick();
+  bool ready() const { return _ready; }
+  float readDieTemperature(); // INA237/238/239 only
+  bool configureBusAlert5500mV(); // example threshold, single-channel only
+  bool readAndClearAlert(uint16_t& status);
 
   // ── Standalone Measurement API (no Serial output) ───────────────
 
@@ -80,14 +69,14 @@ public:
 
   /**
    * @brief Set shunt resistor value in ohms.
-   * @param ohm  Shunt resistance (minimum 0.0001 Ω; values below are clamped to 0.1 Ω).
+   * @param ohm  Shunt resistance (nonpositive values are clamped to 0.1 Ω).
    */
   void setRshunt(float ohm);
 
   /** @brief Get current shunt resistance in ohms. */
   float rshunt() const { return _rshuntOhm; }
 
-  /** @brief Get I2C address. */
+  /** @brief Get I2C address or CS pin. */
   uint8_t address() const { return _addr; }
 
 private:
@@ -101,13 +90,14 @@ private:
   uint32_t _lastMs = 0;
   InaSerialLineReader _rx{96};
 
-  uint16_t readU16(uint8_t reg);
-  int16_t readS16(uint8_t reg);
-  void writeU16(uint8_t reg, uint16_t val);
-  static float shuntRegToVolts(int16_t raw);
-  static float busRegToVolts(uint16_t raw);
-  void applyDefaultConfig();
+  Ina16::Model _model;
+  bool _ready = false;
+  bool readWord(uint8_t reg, uint16_t& value);
+  bool writeWord(uint8_t reg, uint16_t value);
+  uint16_t transfer(uint8_t reg, bool read, uint16_t value);
   void printInfo();
   void emitJsonSample();
   void handleCommand(const String& line);
 };
+
+using InaBridge16 = InaBridgeCh1;

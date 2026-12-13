@@ -1,23 +1,13 @@
-/**
- * INA233 basic example — JSONL bridge (I²C).
- * Wiring (ESP32-C3): SDA=GPIO8, SCL=GPIO9, 115200 baud.
- *
- * Usage with NiusRobotLab_INA_monitor:
- *   Send START over Serial to begin streaming; STOP to pause.
- *   Optional: SR <Hz> to set sample rate before START.
- *
- * Standalone (no INA_monitor):
- *   You can also call sensor.readBusVoltage(), .readCurrent(), etc.
- *   directly in loop() to obtain measurements without JSONL output.
- */
+// INA233 | Connect SDA and SCL to board Wire pins. Check address straps.
+// Set the actual shunt in ohms. Serial at 115200, send START for JSONL.
 #include <INA_Series_Sensor.h>
 
-static InaBridge226 sensor("INA233", 0x40, "TI SLYSF02 (INA233)");
+static InaBridge16 sensor("INA233", "INA233 ready", 0x40);
 
 void setup() {
   Serial.begin(115200);
-  delay(500);
-  sensor.begin(8, 9);
+  sensor.setRshunt(0.1f);
+  sensor.begin(SDA, SCL);
 }
 
 void loop() {

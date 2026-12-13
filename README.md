@@ -123,11 +123,14 @@ void loop() {
 | Bridge Class | Chips | Interface | Channels | Special Features |
 |---|---|---|---|---|
 | `InaBridge219` | INA219, INA220, INA220-Q1 | I²C | 1 | — |
-| `InaBridge226` | INA226, INA226-Q1, INA230–234, INA236 | I²C | 1 | — |
-| `InaBridge228` | INA228, INA228-Q1, INA237–239 (+ Q1), INA740X | I²C | 1 | Die temp, energy, charge |
+| `InaBridge226` | INA226, INA226-Q1, INA230–232, INA234, INA236 | I²C | 1 | — |
+| `InaBridge228` | INA228, INA228-Q1, INA740X | I²C | 1 | Die temp, energy, charge |
 | `InaBridge229Spi` | INA229, INA229-Q1 | SPI | 1 | Die temp, energy, charge |
 | `InaBridge3221` | INA3221, INA3221-Q1 | I²C | 3 | Per-channel control |
 | `InaBridgeCh1` | INA2227, INA4230, INA4235 | I²C | 1 (CH1) | — |
+| `InaBridge16` | INA233 | PMBus via Wire | 1 | Little-endian Read Word, no PEC |
+| `InaBridge16` | INA237/238 (+ Q1) | I²C | 1 | Temperature, software power |
+| `InaBridge16` | INA239 (+ Q1) | SPI | 1 | CS in place of address |
 
 ## Tested Platforms
 
@@ -195,3 +198,30 @@ MIT — see [LICENSE](LICENSE) for details.
 ## Author
 
 **NiusRobotLab / dunknowcoding** — [GitHub](https://github.com/dunknowcoding)
+
+### Checking the 16-bit measurement path
+
+Use the exact part marking, including the suffix, when constructing
+`InaBridge16`. Check the resistance printed on the installed shunt and call
+`setRshunt()` in ohms. Do not assume every board uses 0.1 Ω. Use the MCU
+logic rail for pull-ups. Change SS or the alert GPIO if the board shares it
+with another peripheral. On SPI the JSON address field denotes CS.
+
+* [INA233](https://www.ti.com/lit/ds/symlink/ina233.pdf) uses SDA/SCL and
+  PMBus Read Word without PEC. Alert example assumes default masks.
+* [INA237](https://www.ti.com/lit/ds/symlink/ina237.pdf) and
+  [INA238](https://www.ti.com/lit/ds/symlink/ina238.pdf) use SDA/SCL.
+  [INA239](https://www.ti.com/lit/ds/symlink/ina239.pdf) uses CS, SCLK,
+  MOSI and MISO. Wire SDI to MOSI and SDO to MISO if labeled that way.
+  The TI ID check cannot detect every wiring fault or later SPI disconnect.
+  Advanced examples estimate energy by sampling power in software.
+* [INA2227](https://www.ti.com/lit/ds/symlink/ina2227.pdf),
+  [INA4230](https://www.ti.com/lit/ds/symlink/ina4230.pdf) and
+  [INA4235](https://www.ti.com/lit/ds/symlink/ina4235.pdf) read channel 1
+  only. Keep continuous conversions enabled. No calibration register writes
+  are needed for software current. CH1 alert examples only monitor the pin.
+
+Run `c++ -std=c++11 tests/format.cpp -o /tmp/ina-format && /tmp/ina-format`
+to check the conversion vectors. Before relying on a module, compare bus
+voltage and both current polarities with a reference meter, try both ranges,
+and verify alert polarity, threshold and clear on the actual board.

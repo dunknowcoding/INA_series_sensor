@@ -1,64 +1,132 @@
+#include <math.h>
 #include "InaBridgeCh1.h"
 #include "InaJsonlProtocol.h"
 #include "InaWireCompat.h"
+#include <SPI.h>
 #include <stdio.h>
+#include <string.h>
 
-static const uint8_t REG_CONFIG = 0x00;
-static const uint8_t REG_SHUNT1 = 0x01;
-static const uint8_t REG_BUS1 = 0x02;
-static const uint16_t CONFIG_DEFAULT = 0x7127;
+using Ina16::Model;
 
-// ── Construction / Initialization ────────────────────────────────
+static Model identify(const char* name) {
+  if (!name) return Model::Invalid;
+  if (!strcmp(name, "INA2227")) return Model::Dual;
+  if (!strcmp(name, "INA4230") || !strcmp(name, "INA4235")) return Model::Quad;
+  if (!strcmp(name, "INA233")) return Model::PMBus;
+  if (!strcmp(name, "INA239") || !strcmp(name, "INA239-Q1")) return Model::Spi;
+  if (!strcmp(name, "INA237") || !strcmp(name, "INA237-Q1") ||
+      !strcmp(name, "INA238") || !strcmp(name, "INA238-Q1")) return Model::I2C;
+  return Model::Invalid;
+}
 
-InaBridgeCh1::InaBridgeCh1(const char* chipJson, const char* infoMsg, uint8_t i2cAddr)
-    : _chip(chipJson), _infoMsg(infoMsg), _addr(i2cAddr) {}
+InaBridgeCh1::InaBridgeCh1(const char* chip, const char* msg, uint8_t address)
+    : _chip(chip), _infoMsg(msg), _addr(address), _model(identify(chip)) {}
 
-void InaBridgeCh1::begin(int pinSda, int pinScl, uint32_t i2cHz) {
-  InaWireBeginMapped(pinSda, pinScl, i2cHz);
-  if (!InaWireProbeAddr(_addr)) {
-    InaWireReportProbeFailure(_addr);
+void InaBridgeCh1::begin(int sda, int scl, uint32_t hz) {
+  _ready = false;
+  if (_model == Model::Invalid) {
+    Serial.println(F("{\"type\":\"ERR\",\"msg\":\"Unknown sensor\"}"));
+    return;
   }
-  applyDefaultConfig();
+  if (_model == Model::Spi) {
+    pinMode(_addr, OUTPUT);
+    digitalWrite(_addr, HIGH);
+    SPI.begin();
+  } else {
+    InaWireBeginMapped(sda, scl, hz);
+  }
+  uint16_t probe;
+  if (_model == Model::I2C || _model == Model::Spi) {
+    _ready = readWord(0x3e, probe) && probe == 0x5449;
+  } else {
+    _ready = readWord(Ina16::bus(_model), probe);
+  }
+  if (!_ready) {
+    Serial.println(F("{\"type\":\"ERR\",\"msg\":\"Check sensor bus, address or CS\"}"));
+    return;
+  }
+  // Preserve channel enables and conversion configuration.
   printInfo();
-  Serial.flush();
 }
 
-// ── Low-level register I/O ───────────────────────────────────────
-
-uint16_t InaBridgeCh1::readU16(uint8_t reg) {
-  return InaWireReadU16Reg(_addr, reg);
+uint16_t InaBridgeCh1::transfer(uint8_t reg, bool read, uint16_t value) {
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE1));
+  digitalWrite(_addr, LOW);
+  SPI.transfer(Ina16::command(reg, read));
+  const uint8_t high = SPI.transfer(uint8_t(value >> 8));
+  const uint8_t low = SPI.transfer(uint8_t(value));
+  digitalWrite(_addr, HIGH);
+  SPI.endTransaction();
+  return Ina16::word(_model, high, low);
 }
 
-int16_t InaBridgeCh1::readS16(uint8_t reg) {
-  return (int16_t)readU16(reg);
+bool InaBridgeCh1::readWord(uint8_t reg, uint16_t& value) {
+  if (_model == Model::Spi) {
+    value = transfer(reg, true, 0);
+    return true;
+  }
+  uint8_t data[2];
+  if (_model == Model::PMBus) {
+    Wire.beginTransmission(_addr);
+    Wire.write(reg);
+    if (Wire.endTransmission(false) || Wire.requestFrom((int)_addr, 2) != 2) return false;
+    int a = Wire.read();
+    int b = Wire.read();
+    if (a < 0 || b < 0) return false;
+    data[0] = a;
+    data[1] = b;
+  } else if (InaWireReadRegister(_addr, reg, data, 2) != 2) {
+    return false;
+  }
+  value = Ina16::word(_model, data[0], data[1]);
+  return true;
 }
 
-void InaBridgeCh1::writeU16(uint8_t reg, uint16_t val) {
+bool InaBridgeCh1::writeWord(uint8_t reg, uint16_t value) {
+  if (_model == Model::Spi) {
+    transfer(reg, false, value);
+    uint16_t check;
+    return readWord(reg, check) && (reg == 0x0b ? (check & 0xf000) == value : check == value);
+  }
   Wire.beginTransmission(_addr);
   Wire.write(reg);
-  Wire.write((uint8_t)((val >> 8) & 0xFF));
-  Wire.write((uint8_t)(val & 0xFF));
-  Wire.endTransmission(true);
+  Wire.write(uint8_t(_model == Model::PMBus ? value : value >> 8));
+  Wire.write(uint8_t(_model == Model::PMBus ? value >> 8 : value));
+  return Wire.endTransmission(true) == 0;
 }
 
-// ── Register → physical conversion ──────────────────────────────
-
-float InaBridgeCh1::shuntRegToVolts(int16_t raw) {
-  uint16_t reg = (uint16_t)raw;
-  int16_t steps = (int16_t)(reg >> 3);
-  if ((steps & 0x1000) != 0) steps |= (int16_t)0xE000;
-  return (float)steps * 40.0e-6f;
+bool InaBridgeCh1::configureBusAlert5500mV() {
+  if (!_ready || Ina16::multi(_model)) return false;
+  if (_model == Model::PMBus) return writeWord(0x57, 4400); // default mask
+  return writeWord(0x0e, 1760) && writeWord(0x0b, 0x8000);
 }
 
-float InaBridgeCh1::busRegToVolts(uint16_t raw) {
-  uint16_t shifted = (uint16_t)(raw >> 3);
-  uint16_t masked = shifted & 0x1FFF;
-  return (float)masked * 8.0e-3f;
+bool InaBridgeCh1::readAndClearAlert(uint16_t& status) {
+  if (!_ready || Ina16::multi(_model)) return false;
+  if (_model != Model::PMBus) return readWord(0x0b, status);
+  if (!readWord(0x79, status)) return false;
+  Wire.beginTransmission(_addr);
+  Wire.write(uint8_t(0x03)); // CLEAR_FAULTS, send byte
+  return Wire.endTransmission(true) == 0;
 }
 
-void InaBridgeCh1::applyDefaultConfig() {
-  writeU16(REG_CONFIG, CONFIG_DEFAULT);
-  delay(10);
+float InaBridgeCh1::readDieTemperature() {
+  uint16_t t;
+  if (!_ready || (_model != Model::Spi && _model != Model::I2C) || !readWord(6, t)) return NAN;
+  return int16_t(t) / 128.0f;
+}
+
+float InaBridgeCh1::readBusVoltage() {
+  uint16_t raw;
+  if (!_ready || !readWord(Ina16::bus(_model), raw)) return NAN;
+  return Ina16::volts(_model, raw);
+}
+
+float InaBridgeCh1::readShuntVoltage() {
+  uint16_t cfg = 0, raw;
+  if (!_ready || (_model != Model::PMBus && !readWord(Ina16::config(_model), cfg)) ||
+      !readWord(Ina16::shunt(_model), raw)) return NAN;
+  return Ina16::differential(_model, cfg, int16_t(raw));
 }
 
 void InaBridgeCh1::printInfo() {
@@ -73,14 +141,6 @@ void InaBridgeCh1::printInfo() {
 }
 
 // ── Standalone Measurement API ───────────────────────────────────
-
-float InaBridgeCh1::readBusVoltage() {
-  return busRegToVolts(readU16(REG_BUS1));
-}
-
-float InaBridgeCh1::readShuntVoltage() {
-  return shuntRegToVolts(readS16(REG_SHUNT1));
-}
 
 float InaBridgeCh1::readCurrent() {
   const float vsh = readShuntVoltage();
@@ -111,10 +171,9 @@ void InaBridgeCh1::setRshunt(float ohm) {
 // ── JSONL streaming (NiusRobotLab_INA_monitor compatible) ────────
 
 void InaBridgeCh1::emitJsonSample() {
-  const int16_t sh = readS16(REG_SHUNT1);
-  const uint16_t bu = readU16(REG_BUS1);
-  const float vsh = shuntRegToVolts(sh);
-  const float vb = busRegToVolts(bu);
+  const float vsh = readShuntVoltage();
+  const float vb = readBusVoltage();
+  if (!isfinite(vsh) || !isfinite(vb)) return;
   const float r = (_rshuntOhm <= 0.0f) ? 0.1f : _rshuntOhm;
   const float current_A = vsh / r;
   const float power_W = current_A * vb;

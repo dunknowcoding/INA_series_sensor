@@ -7,8 +7,7 @@
 /**
  * @brief INA228-family sensor driver with optional JSONL serial streaming.
  *
- * Supports INA228, INA228-Q1, INA237, INA237-Q1, INA238, INA238-Q1,
- * INA239, INA239-Q1, INA740X. All share MFG ID 0x5449 at register 0x3E.
+ * Supports INA228, INA228-Q1, INA740X. All share MFG ID 0x5449 at register 0x3E.
  *
  * Two usage modes — can be combined:
  *
