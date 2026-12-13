@@ -96,33 +96,19 @@ void loop() {
 ---
 
 ### 2.2 INA219 / INA220（I²C）
+These parts have no ALERT pin. Do not attach a GPIO to IC pin 3.
+Read the bus voltage register periodically for software thresholds.
+The historical `*_alert_interrupt` example names are retained for compatibility.
 
-**电气参数：** VCC 3–5.5V，总线电压最大 26V
+Check the part and package before wiring. INA219 senses bus voltage at IN−.
+INA220 and INA220-Q1 have a separate VBUS input. A0 and A1 may each be
+strapped to GND, VS, SDA or SCL. Both grounded selects 0x40. Check the
+module's actual straps, shunt marking and pull-up voltage.
 
-```
- [电源 +] ───→ [VS+ / IN+] ──┤Rshunt├── [VS- / IN-] ───→ [负载 +] ───→ [负载 -] ───→ [电源 GND]
-                    │                          │
-                   VCC ──── 3.3V 或 5V        GND
-                    │                          │
-                   SDA ←── 4.7kΩ 上拉 ──→ MCU SDA (GPIO 8)
-                   SCL ←── 4.7kΩ 上拉 ──→ MCU SCL (GPIO 9)
-                    │
-                   A0 ──┐  地址选择
-                   A1 ──┘
-```
-
-**地址引脚 (A0, A1)：** 2 引脚 × 2 状态 = 4 个地址
-
-| A1 | A0 | I²C 地址 |
-|----|----|----------|
-| GND | GND | 0x40 |
-| GND | VS  | 0x41 |
-| VS  | GND | 0x44 |
-| VS  | VS  | 0x45 |
-
-**ALERT 引脚：** 开漏输出，需外接上拉。大多数常见模块（GY-219、CJMCU-219）**未引出** ALERT 引脚。若需要中断告警功能，需飞线焊接到 IC 引脚 3。
-
-**商用模块提示（GY-219 等）：** 通常内建 0.1Ω 分流电阻和 I²C 上拉电阻，只需连接 VCC、GND、SDA、SCL 和 IN+/IN- 即可。
+See [TI INA219](https://www.ti.com/lit/ds/symlink/ina219.pdf),
+[TI INA220](https://www.ti.com/lit/ds/symlink/ina220.pdf) and
+[TI INA220-Q1](https://www.ti.com/lit/ds/symlink/ina220-q1.pdf)
+for the pin functions and register maps.
 
 ---
 
@@ -691,7 +677,7 @@ void loop() {
 
 | 模块名称 | 芯片 | 内建 Rshunt | 默认 I²C 地址 | 内建上拉 | 供电 |
 |----------|------|-------------|---------------|---------|------|
-| GY-INA219 / CJMCU-219 | INA219 | 0.1 Ω | 0x40 | ✅ | 3–5V |
+| GY-INA219 / CJMCU-219 | Check IC | Verify marking | Check straps | Check PCB | Check schematic |
 | Adafruit INA219 (#904) | INA219 | 0.1 Ω | 0x40 | ✅ | 3–5V |
 | GY-INA226 / CJMCU-226 | INA226 | 0.1 Ω 或 0.01 Ω | 0x40 | ✅ | 3–5V |
 | INA3221 分线板 (CJMCU-3221) | INA3221 | 3× 0.1 Ω | 0x40 | ✅ | 3–5V |
@@ -902,16 +888,16 @@ void loop() {
 | # | 示例名称 | 芯片 | 类型 | Bridge 类 | 功能说明 |
 |---|---------|------|------|-----------|---------|
 | 3 | `ina219_basic` | INA219 | basic | `InaBridge219` | 基础 JSONL 桥接 |
-| 4 | `ina219_alert_interrupt` | INA219 | alert_interrupt | `InaBridge219` | 总线过压中断 + ALERT_EVENT |
+| 4 | `ina219_alert_interrupt` | INA219 | polling | `InaBridge219` | Software threshold |
 
 ### INA220（4 个）
 
 | # | 示例名称 | 芯片 | 类型 | Bridge 类 | 功能说明 |
 |---|---------|------|------|-----------|---------|
 | 5 | `ina220_basic` | INA220 | basic | `InaBridge219` | 基础 JSONL 桥接 |
-| 6 | `ina220_alert_interrupt` | INA220 | alert_interrupt | `InaBridge219` | 总线过压中断 |
+| 6 | `ina220_alert_interrupt` | INA220 | polling | `InaBridge219` | Software threshold |
 | 7 | `ina220_q1_basic` | INA220-Q1 | basic | `InaBridge219` | Q1 汽车级变体 |
-| 8 | `ina220_q1_alert_interrupt` | INA220-Q1 | alert_interrupt | `InaBridge219` | Q1 总线过压中断 |
+| 8 | `ina220_q1_alert_interrupt` | INA220-Q1 | polling | `InaBridge219` | Software threshold |
 
 ### INA226（4 个）
 

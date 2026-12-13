@@ -18,6 +18,11 @@
 
 ---
 
+**INA219 / INA220 correction** — Do not wire IC pin 3 as ALERT. These devices
+have no ALERT pin. Historical alert examples now poll bus voltage. See the
+[package and register references](docs/USAGE_EN.md).
+For a different part, verify the marking and exact board schematic first.
+
 ## Features
 
 | | |
@@ -122,7 +127,7 @@ void loop() {
 
 | Bridge Class | Chips | Interface | Channels | Special Features |
 |---|---|---|---|---|
-| `InaBridge219` | INA219, INA220, INA220-Q1 | I²C | 1 | — |
+| `InaBridge219` | INA219, INA220, INA220-Q1 | I²C | 1 | Polling only, no ALERT pin |
 | `InaBridge226` | INA226, INA226-Q1, INA230–232, INA234, INA236 | I²C | 1 | — |
 | `InaBridge228` | INA228, INA228-Q1, INA740X | I²C | 1 | Die temp, energy, charge |
 | `InaBridge229Spi` | INA229, INA229-Q1 | SPI | 1 | Die temp, energy, charge |
@@ -177,7 +182,7 @@ INA_series_sensor/
 │   ├── InaMathCompat.h              # Safe <math.h> on min/max macro cores
 │   ├── InaSpiCompat.h               # SPI pin mapping helpers
 │   └── ina/                         # Low-level driver layer
-│       ├── Ina219Driver.h/.cpp      # INA219 alert driver
+│       ├── Ina219Driver.h/.cpp      # INA219 legacy API (no ALERT)
 │       ├── Ina226Driver.h/.cpp      # INA226 alert driver
 │       ├── Ina228Driver.h/.cpp      # INA228 temp/energy/alert driver
 │       ├── Ina229Driver.h/.cpp      # INA229 SPI driver

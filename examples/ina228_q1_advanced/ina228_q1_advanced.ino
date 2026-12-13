@@ -4,21 +4,13 @@
  * =========================================================================
  * Module compatibility
  * =========================================================================
- * Adafruit INA228 (#5832, STEMMA QT) exposes ALRT pin on header.
- * CJMCU / generic modules may label it "ALERT" or "INT".
- * The INA228-Q1 has an integrated die temperature sensor (±1 °C accuracy)
- * and 40-bit energy/charge accumulation registers.
- *
- * =========================================================================
- * Wiring (ESP32-C3 defaults)
- * =========================================================================
- *   Module VCC  →  3.3 V or 5 V
- *   Module GND  →  GND
- *   Module SDA  →  GPIO 8  (I2C SDA)
- *   Module SCL  →  GPIO 9  (I2C SCL)
- *   Module ALRT →  GPIO 2  (open-drain, 10 kΩ pull-up to VCC)
- *   Module V+   →  load high-side (power supply +)
- *   Module V-   →  load positive terminal
+ * For INA228-Q1, verify the part marking, VBUS connection, ALRT routing
+ * and pull-ups on your own board. Adafruit #5832 is an INA228 reference,
+ * not a pin map for automotive boards.
+ * For the ESP32-C3 example use 3.3 V logic and pull-ups to 3.3 V.
+ * The sketch selects SDA 8, SCL 9 and interrupt GPIO 2. Verify these
+ * choices against the host board and module revision before connecting.
+ * Check the actual shunt value before interpreting current readings.
  *
  * =========================================================================
  * What this example does (all features combined)

@@ -558,6 +558,11 @@ void setup() {
 
 ## 4. InaBridge219
 
+INA219, INA220 and INA220-Q1 have no ALERT pin or hardware threshold registers.
+The bridge returns an error for ALERT commands. DIAG reports configuration,
+calibration and `alert_supported: false`. Legacy driver alert methods return
+`Status::Unsupported` without an I²C transfer.
+
 **Supported Chips**　INA219 · INA220 · INA220-Q1
 
 **Header File**　`InaBridge219.h`
@@ -1720,7 +1725,7 @@ All Bridge classes automatically process serial input commands via the `tick()` 
 | `RSHUNT <ohm>` | Set shunt resistance (Ω) | `RSHUNT 0.01` |
 | `DIAG` | Print diagnostic register information | `DIAG` |
 
-### Alert Commands — INA219 / INA226
+### Alert Commands — INA226
 
 | Command | Description | Example |
 |---------|-------------|---------|

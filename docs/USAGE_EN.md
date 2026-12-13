@@ -96,33 +96,19 @@ All INA chips measure current by detecting the tiny voltage difference across a 
 ---
 
 ### 2.2 INA219 / INA220 (I²C)
+These parts have no ALERT pin. Do not attach a GPIO to IC pin 3.
+Read the bus voltage register periodically for software thresholds.
+The historical `*_alert_interrupt` example names are retained for compatibility.
 
-**Electrical Specifications:** VCC 3–5.5V, max bus voltage 26V
+Check the part and package before wiring. INA219 senses bus voltage at IN−.
+INA220 and INA220-Q1 have a separate VBUS input. A0 and A1 may each be
+strapped to GND, VS, SDA or SCL. Both grounded selects 0x40. Check the
+module's actual straps, shunt marking and pull-up voltage.
 
-```
- [Power +] ───→ [VS+ / IN+] ──┤Rshunt├── [VS- / IN-] ───→ [Load +] ───→ [Load -] ───→ [Power GND]
-                    │                          │
-                   VCC ──── 3.3V or 5V        GND
-                    │                          │
-                   SDA ←── 4.7kΩ pullup ──→ MCU SDA (GPIO 8)
-                   SCL ←── 4.7kΩ pullup ──→ MCU SCL (GPIO 9)
-                    │
-                   A0 ──┐  Address select
-                   A1 ──┘
-```
-
-**Address Pins (A0, A1):** 2 pins × 2 states = 4 addresses
-
-| A1 | A0 | I²C Address |
-|----|----|----------|
-| GND | GND | 0x40 |
-| GND | VS  | 0x41 |
-| VS  | GND | 0x44 |
-| VS  | VS  | 0x45 |
-
-**ALERT Pin:** Open-drain output; requires an external pullup resistor. Most common modules (GY-219, CJMCU-219) **do not expose** the ALERT pin. If you need interrupt alert functionality, you will need to solder a wire directly to IC pin 3.
-
-**Commercial Module Note (GY-219, etc.):** These typically include a built-in 0.1Ω shunt resistor and I²C pullup resistors — just connect VCC, GND, SDA, SCL, and IN+/IN-.
+See [TI INA219](https://www.ti.com/lit/ds/symlink/ina219.pdf),
+[TI INA220](https://www.ti.com/lit/ds/symlink/ina220.pdf) and
+[TI INA220-Q1](https://www.ti.com/lit/ds/symlink/ina220-q1.pdf)
+for the pin functions and register maps.
 
 ---
 
@@ -691,7 +677,7 @@ void loop() {
 
 | Module Name | Chip | Built-in Rshunt | Default I²C Address | Built-in Pullup | Power Supply |
 |----------|------|-------------|---------------|---------|------|
-| GY-INA219 / CJMCU-219 | INA219 | 0.1 Ω | 0x40 | ✅ | 3–5V |
+| GY-INA219 / CJMCU-219 | Check IC | Verify marking | Check straps | Check PCB | Check schematic |
 | Adafruit INA219 (#904) | INA219 | 0.1 Ω | 0x40 | ✅ | 3–5V |
 | GY-INA226 / CJMCU-226 | INA226 | 0.1 Ω or 0.01 Ω | 0x40 | ✅ | 3–5V |
 | INA3221 Breakout (CJMCU-3221) | INA3221 | 3× 0.1 Ω | 0x40 | ✅ | 3–5V |
@@ -904,16 +890,16 @@ This library includes **69** ready-to-upload examples.
 | # | Example Name | Chip | Type | Bridge Class | Description |
 |---|---------|------|------|-----------|---------|
 | 3 | `ina219_basic` | INA219 | basic | `InaBridge219` | Basic JSONL bridge |
-| 4 | `ina219_alert_interrupt` | INA219 | alert_interrupt | `InaBridge219` | Bus over-voltage interrupt + ALERT_EVENT |
+| 4 | `ina219_alert_interrupt` | INA219 | polling | `InaBridge219` | Software threshold |
 
 ### INA220 (4)
 
 | # | Example Name | Chip | Type | Bridge Class | Description |
 |---|---------|------|------|-----------|---------|
 | 5 | `ina220_basic` | INA220 | basic | `InaBridge219` | Basic JSONL bridge |
-| 6 | `ina220_alert_interrupt` | INA220 | alert_interrupt | `InaBridge219` | Bus over-voltage interrupt |
+| 6 | `ina220_alert_interrupt` | INA220 | polling | `InaBridge219` | Software threshold |
 | 7 | `ina220_q1_basic` | INA220-Q1 | basic | `InaBridge219` | Q1 automotive-grade variant |
-| 8 | `ina220_q1_alert_interrupt` | INA220-Q1 | alert_interrupt | `InaBridge219` | Q1 bus over-voltage interrupt |
+| 8 | `ina220_q1_alert_interrupt` | INA220-Q1 | polling | `InaBridge219` | Software threshold |
 
 ### INA226 (4)
 

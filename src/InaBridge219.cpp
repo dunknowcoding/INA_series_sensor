@@ -1,7 +1,6 @@
 #include "InaBridge219.h"
 #include "InaJsonlProtocol.h"
 #include "InaWireCompat.h"
-#include "ina/Ina219Driver.h"
 #include <stdio.h>
 
 // INA219 register addresses
@@ -11,8 +10,6 @@ static const uint8_t REG_BUS_V       = 0x02;
 static const uint8_t REG_POWER       = 0x03;
 static const uint8_t REG_CURRENT     = 0x04;
 static const uint8_t REG_CALIB       = 0x05;
-static const uint8_t REG_MASK_ENABLE = 0x06;
-static const uint8_t REG_ALERT_LIMIT = 0x07;
 
 // ── Construction / Initialization ────────────────────────────────
 
@@ -184,67 +181,21 @@ void InaBridge219::handleCommand(const String& line) {
   }
 
   if (cmd.equalsIgnoreCase("DIAG")) {
-    const uint16_t me = readU16(REG_MASK_ENABLE);
-    const uint16_t lim = readU16(REG_ALERT_LIMIT);
-    char addrStr[8];
-    snprintf(addrStr, sizeof(addrStr), "0x%02X", _addr);
     Serial.print(F("{\"v\":1,\"type\":\"DIAG\",\"chip\":\""));
     Serial.print(_chip);
-    Serial.print(F("\",\"addr\":\""));
-    Serial.print(addrStr);
-    Serial.print(F("\",\"mask_enable\":"));
-    Serial.print(me);
-    Serial.print(F(",\"alert_limit\":"));
-    Serial.print(lim);
-    Serial.println(F("}"));
+    Serial.print(F("\",\"addr\":\"0x"));
+    if (_addr < 16) Serial.print('0');
+    Serial.print(_addr, HEX);
+    Serial.print(F("\",\"config\":"));
+    Serial.print(readU16(REG_CONFIG));
+    Serial.print(F(",\"calibration\":"));
+    Serial.print(readU16(REG_CALIB));
+    Serial.println(F(",\"alert_supported\":false}"));
     return;
   }
 
   if (cmd.startsWith("ALERT ")) {
-    String rest = cmd.substring(6);
-    rest.trim();
-    bool latch = false;
-    bool pol = false;
-    int pLatch = rest.indexOf("LATCH");
-    if (pLatch >= 0) {
-      latch = rest.substring(pLatch + 5).toInt() != 0;
-      rest = rest.substring(0, pLatch);
-      rest.trim();
-    }
-    int pPol = rest.indexOf("POL");
-    if (pPol >= 0) {
-      pol = rest.substring(pPol + 3).toInt() != 0;
-      rest = rest.substring(0, pPol);
-      rest.trim();
-    }
-    if (rest.equalsIgnoreCase("OFF")) {
-      writeU16(REG_MASK_ENABLE, 0);
-      Serial.println(F("{\"v\":1,\"type\":\"ACK\",\"cmd\":\"ALERT\",\"mode\":\"OFF\"}"));
-      return;
-    }
-    uint16_t me = 0;
-    if (rest.equalsIgnoreCase("CNVR")) {
-      me = 0x0400;
-    } else if (rest.startsWith("BOV ")) {
-      const float v = rest.substring(4).toFloat();
-      writeU16(REG_ALERT_LIMIT, Ina::Ina219Driver::busVoltageToAlertLimitRaw(v));
-      me = 0x2000;
-    } else if (rest.startsWith("BUV ")) {
-      const float v = rest.substring(4).toFloat();
-      writeU16(REG_ALERT_LIMIT, Ina::Ina219Driver::busVoltageToAlertLimitRaw(v));
-      me = 0x1000;
-    } else if (rest.startsWith("SOV ")) {
-      const float uV = rest.substring(4).toFloat();
-      writeU16(REG_ALERT_LIMIT, Ina::Ina219Driver::shuntVoltageToAlertLimitRaw_uV(uV));
-      me = 0x8000;
-    } else {
-      InaJsonl::errUnknownCmd(cmd);
-      return;
-    }
-    if (latch) me |= 0x0002;
-    if (pol) me |= 0x0001;
-    writeU16(REG_MASK_ENABLE, me);
-    Serial.println(F("{\"v\":1,\"type\":\"ACK\",\"cmd\":\"ALERT\"}"));
+    Serial.println(F("{\"v\":1,\"type\":\"ERR\",\"cmd\":\"ALERT\",\"msg\":\"Unsupported on INA219/INA220\"}"));
     return;
   }
 

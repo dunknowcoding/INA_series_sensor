@@ -558,6 +558,11 @@ void setup() {
 
 ## 4. InaBridge219
 
+INA219, INA220 and INA220-Q1 have no ALERT pin or hardware threshold registers.
+The bridge returns an error for ALERT commands. DIAG reports configuration,
+calibration and `alert_supported: false`. Legacy driver alert methods return
+`Status::Unsupported` without an I²C transfer.
+
 **支持芯片**　INA219 · INA220 · INA220-Q1
 
 **头文件**　`InaBridge219.h`
@@ -1720,7 +1725,7 @@ void setSampleRate(int hz);
 | `RSHUNT <ohm>` | 设置分流电阻值 (Ω) | `RSHUNT 0.01` |
 | `DIAG` | 打印诊断寄存器信息 | `DIAG` |
 
-### 报警命令 — INA219 / INA226
+### 报警命令 — INA226
 
 | 命令 | 说明 | 示例 |
 |------|------|------|
