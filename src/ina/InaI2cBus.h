@@ -21,20 +21,32 @@ public:
 
   bool probe(uint8_t addr7) { return InaWireProbeAddr(addr7); }
 
+  // Only publish a value after a complete transfer. A valid zero must not
+  // be confused with a NACK, short response, or early stream exhaustion.
   Result readU16(uint8_t addr7, uint8_t reg, uint16_t& out) {
-    const uint16_t v = InaWireReadU16Reg(addr7, reg);
-    out = v;
-    // InaWireReadU16Reg returns 0 on error which is ambiguous; caller may additionally probe.
+    uint8_t bytes[2];
+    if (InaWireReadRegister(addr7, reg, bytes, sizeof(bytes)) != sizeof(bytes))
+      return Result::Err(Status::BusError);
+    out = static_cast<uint16_t>((static_cast<uint16_t>(bytes[0]) << 8) | bytes[1]);
     return Result::OK();
   }
 
   Result readU24Msb(uint8_t addr7, uint8_t reg, uint32_t& out) {
-    out = InaWireReadU24RegMsbFirst(addr7, reg);
+    uint8_t bytes[3];
+    if (InaWireReadRegister(addr7, reg, bytes, sizeof(bytes)) != sizeof(bytes))
+      return Result::Err(Status::BusError);
+    out = (static_cast<uint32_t>(bytes[0]) << 16) |
+          (static_cast<uint32_t>(bytes[1]) << 8) | bytes[2];
     return Result::OK();
   }
 
   Result readU40Msb(uint8_t addr7, uint8_t reg, uint64_t& out) {
-    out = InaWireReadU40RegMsbFirst(addr7, reg);
+    uint8_t bytes[5];
+    if (InaWireReadRegister(addr7, reg, bytes, sizeof(bytes)) != sizeof(bytes))
+      return Result::Err(Status::BusError);
+    uint64_t value = 0;
+    for (uint8_t byte : bytes) value = (value << 8) | byte;
+    out = value;
     return Result::OK();
   }
 

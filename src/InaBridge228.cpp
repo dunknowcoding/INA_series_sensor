@@ -23,7 +23,6 @@ static const uint8_t REG_PWR_LIMIT = 0x11;
 static const uint8_t REG_MFG_ID    = 0x3E;
 
 static const uint16_t CFG_RST      = 0x8000;
-static const uint16_t CFG_RSTACC   = 0x4000;
 static const uint16_t ADC_MODE_MASK = 0xF000;
 static const uint8_t  MODE_CONT_TEMP_BUS_SHUNT = 0x0F;
 static const uint16_t DIAG_CNVRF   = 0x0002;
@@ -154,8 +153,10 @@ float InaBridge228::readCharge() {
 }
 
 void InaBridge228::resetAccumulators() {
-  uint16_t cfg = readU16(REG_CONFIG);
-  writeU16(REG_CONFIG, (uint16_t)(cfg | CFG_RSTACC));
+  // A failed CONFIG read must not write a zero-based reset value.
+  Ina::I2cBus bus;
+  Ina::Ina228Driver driver(bus, _addr);
+  (void)driver.resetAccumulators();
 }
 
 bool InaBridge228::dataReady() {

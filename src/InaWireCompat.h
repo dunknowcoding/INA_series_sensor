@@ -43,8 +43,9 @@ inline void InaWireBeginMapped(int pinSda, int pinScl, uint32_t i2cHz) {
  */
 inline size_t InaWireReadRegister(uint8_t addr7, uint8_t reg, uint8_t* buf, size_t n) {
   Wire.beginTransmission(addr7);
-  Wire.write(reg);
-  if (Wire.endTransmission(true) != 0) return 0;
+  const bool queued = Wire.write(reg) == 1;
+  const int status = Wire.endTransmission(true);
+  if (!queued || status != 0) return 0;
   const size_t got = (size_t)Wire.requestFrom((int)addr7, (int)n);
   if (got != n) return 0;
   for (size_t i = 0; i < n; i++) {
