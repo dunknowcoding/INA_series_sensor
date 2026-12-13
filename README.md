@@ -32,7 +32,7 @@ For a different part, verify the marking and exact board schematic first.
 | **Multi-platform** | Arduino AVR, ESP32 / ESP8266, RP2040 / RP2350, SAMD, STM32, megaAVR, Renesas, ArduinoNRF nRF52, Adafruit / Mbed Nordic nRF52/nRF53 — `architectures=*` |
 | **Per-channel control** | INA3221 triple-channel: independent shunt resistor, enable/disable, per-channel reading |
 | **Advanced sensing** | INA228/229: die temperature, energy accumulation, charge accumulation |
-| **69 ready-to-flash examples** | Basic, advanced (temperature/energy), and alert-interrupt examples for every supported chip |
+| **69 examples** | Basic measurements, temperature and energy readings, software thresholds and hardware alerts where supported |
 
 ## Quick Start
 

@@ -4,6 +4,7 @@
 
 struct FakeWire {
   bool acceptWrite = true;
+  size_t writeCapacity = 32;
   uint8_t txStatus = 0;
   int declaredLength = 0, requestCount = 0;
   size_t readIndex = 0;
@@ -14,7 +15,7 @@ struct FakeWire {
   void setClock(uint32_t) {}
   void beginTransmission(uint8_t) { sent.clear(); }
   size_t write(uint8_t byte) {
-    if (!acceptWrite) return 0;
+    if (!acceptWrite || sent.size() >= writeCapacity) return 0;
     sent.push_back(byte);
     return 1;
   }

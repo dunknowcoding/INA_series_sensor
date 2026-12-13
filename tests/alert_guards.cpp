@@ -48,4 +48,10 @@ int main() {
   Wire.acceptWrite = false;
   assert(bus.writeU16(0x40, 1, 2).status == Status::BusError);
   assert(Wire.transactions.back().empty());
+  for (size_t capacity : {1u, 2u}) {
+    Wire = FakeWire{};
+    Wire.writeCapacity = capacity;
+    assert(bus.writeU16(0x40, 1, 0x1234).status == Status::BusError);
+    assert(Wire.transactions.size() == 1 && Wire.transactions[0].size() == capacity);
+  }
 }

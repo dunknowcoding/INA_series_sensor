@@ -812,7 +812,7 @@ On ESP32 / ESP8266, interrupt service functions **must** use `IRAM_ATTR` (to pla
 static void INA_ISR_ATTR onAlert() { alertTriggered = true; }
 ```
 
-All `*_alert_interrupt` examples already include this compatibility code.
+Use interrupt handling only on devices with a documented ALERT output.
 
 ### 6.5 Multiple INAs on the Same I²C Bus
 
@@ -875,7 +875,7 @@ This library includes **69** ready-to-upload examples.
 > **Naming Conventions:**
 > - `*_basic` — Basic JSONL bridge, minimal code
 > - `*_advanced` — Advanced features (temperature/energy/custom fields + multi-threshold alerts)
-> - `*_alert_interrupt` — Hardware interrupt alerts
+> - `*_alert_interrupt` — Hardware alerts where available. INA219 and INA220 variants use software polling.
 > - `*_q1_*` — Automotive-grade (Q1) variants, same code structure
 
 ### Diagnostics and Placeholder

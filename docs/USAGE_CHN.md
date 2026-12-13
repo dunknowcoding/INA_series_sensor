@@ -810,7 +810,7 @@ Serial.begin(115200);   // 必须
 static void INA_ISR_ATTR onAlert() { alertTriggered = true; }
 ```
 
-所有 `*_alert_interrupt` 示例已包含此兼容代码。
+Use interrupt handling only on devices with a documented ALERT output.
 
 ### 6.5 同一 I²C 总线上多个 INA
 
@@ -873,7 +873,7 @@ void loop() {
 > **命名规则：**
 > - `*_basic` —— 基础 JSONL 桥接，最简代码
 > - `*_advanced` —— 高级功能（温度/能量/自定义字段 + 多阈值告警）
-> - `*_alert_interrupt` —— 硬件中断告警
+> - `*_alert_interrupt` — Hardware alerts where available. INA219 and INA220 variants use software polling.
 > - `*_q1_*` —— 汽车级 (Q1) 变体，代码结构相同
 
 ### 诊断与占位
