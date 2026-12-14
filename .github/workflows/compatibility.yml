@@ -22,3 +22,11 @@ jobs:
         run: |
           arduino-cli compile -b arduino:avr:uno --library . examples/ina219_alert_interrupt
           arduino-cli compile -b arduino:avr:uno --library . examples/ina228_alert_interrupt
+      - name: Compile Nordic default-bus examples
+        run: |
+          index=https://raw.githubusercontent.com/dunknowcoding/ArduinoNRF/main/package_arduinonrf_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install arduinonrf:nrf52@0.4.3 --additional-urls "$index"
+          for board in xiao_nrf52840 supermini_nrf52840 devboard_nrf52833; do
+            arduino-cli compile -b "arduinonrf:nrf52:$board" --library . examples/ina226_basic
+          done

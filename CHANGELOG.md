@@ -2,6 +2,13 @@
 
 All notable changes to the **INA Series Sensor** library are documented here.
 
+## 0.6.1
+
+Preserve the selected Wire bus pins on Nordic boards in all five I2C
+bridges and their examples. Existing ESP32 defaults are unchanged.
+Pass both pins explicitly to request a custom mapping on ArduinoNRF.
+Nordic cores without a two-pin begin overload use the fixed Wire bus.
+
 ## 0.6.0
 
 Correct measurement formats and channel scaling. Propagate I2C failures. Migration required for INA219, INA220 and INA220-Q1 users. These parts have no ALERT output. Remove the old alert wiring and use polling, which can miss short excursions.

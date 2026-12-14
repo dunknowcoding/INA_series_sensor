@@ -92,7 +92,7 @@ static void printExtraFields() {
 void setup() {
   Serial.begin(115200);
   delay(500);
-  sensor.begin(8, 9);
+  sensor.begin();  // Nordic uses the board Wire pins. ESP32 keeps GPIO 8/9.
   sensor.setExtraFieldsPrinter(printExtraFields);
 
   // --- Alert: bus over-voltage + temperature over-limit (simultaneous) ---

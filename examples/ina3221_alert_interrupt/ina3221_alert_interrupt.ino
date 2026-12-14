@@ -83,7 +83,7 @@ static void INA_ISR_ATTR onCri() { g_criFlag = true; }
 void setup() {
   Serial.begin(115200);
   delay(500);
-  sensor.begin(8, 9);
+  sensor.begin();  // Nordic uses the board Wire pins. ESP32 keeps GPIO 8/9.
 
   pinMode(CRI_PIN, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(CRI_PIN), onCri, FALLING);

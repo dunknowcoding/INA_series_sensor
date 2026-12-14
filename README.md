@@ -54,7 +54,7 @@ static InaBridge228 sensor("INA228", 0x40);
 
 void setup() {
   Serial.begin(115200);
-  sensor.begin(8, 9);  // SDA, SCL
+  sensor.begin();  // Board Wire pins on Nordic, GPIO 8/9 on ESP32
 }
 
 void loop() {
@@ -230,3 +230,28 @@ Run `c++ -std=c++11 tests/format.cpp -o /tmp/ina-format && /tmp/ina-format`
 to check the conversion vectors. Before relying on a module, compare bus
 voltage and both current polarities with a reference meter, try both ranges,
 and verify alert polarity, threshold and clear on the actual board.
+
+### Nordic I2C defaults in 0.6.1
+
+The I2C bridges now use `Wire.begin()` on Nordic boards when called as
+`sensor.begin()` or `sensor.beginI2c()`. This preserves a bus that the
+application has already mapped. On a fresh ArduinoNRF 0.4.3 installation,
+the [selected BSP variant](https://github.com/dunknowcoding/ArduinoNRF/tree/v0.4.3/hardware/arduinonrf/nrf52/variants)
+sets the default logical pins.
+
+| ArduinoNRF board option | SDA | SCL |
+|---|---|---|
+| xiao_nrf52840 | 4 | 5 |
+| supermini_nrf52840 | 6 | 7 |
+| devboard_nrf52833 | 26 | 27 |
+
+These are BSP indices. Verify the exact carrier and connector before
+wiring. Use pull-ups appropriate for the board's logic voltage. On
+ArduinoNRF, pass both pins to request remapping. For example, existing
+builds wired to 8 and 9 can explicitly use `sensor.begin(8, 9)`. Cores
+without a two-pin overload keep their fixed bus. ESP32 retains its
+previous GPIO 8/9 default, which may need overriding for other boards.
+
+Open ina226_basic and use the serial monitor at 115200 baud. Check the
+address and SCL/SDA with a logic analyzer before applying a load. A
+successful compile does not establish sensor identity, wiring or accuracy.

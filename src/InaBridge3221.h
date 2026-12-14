@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <Wire.h>
+#include "InaBoardCompat.h"
 #include "InaSerialLineReader.h"
 
 /**
@@ -42,10 +43,10 @@ public:
    * @brief Initialize I2C bus, probe the device, apply default configuration,
    *        and print an INFO line on Serial.
    */
-  void begin(int pinSda = 8, int pinScl = 9, uint32_t i2cHz = 400000);
+  void begin(int pinSda = InaBoard::kDefaultSda, int pinScl = InaBoard::kDefaultScl, uint32_t i2cHz = 400000);
 
   /** @brief Legacy alias for begin(). */
-  void beginI2c(int pinSda = 8, int pinScl = 9, uint32_t i2cHz = 400000) {
+  void beginI2c(int pinSda = InaBoard::kDefaultSda, int pinScl = InaBoard::kDefaultScl, uint32_t i2cHz = 400000) {
     begin(pinSda, pinScl, i2cHz);
   }
 

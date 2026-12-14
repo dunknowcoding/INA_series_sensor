@@ -17,7 +17,7 @@ static InaBridge226 sensor("INA236", 0x40, "TI SLYSF02 (INA236)");
 void setup() {
   Serial.begin(115200);
   delay(500);
-  sensor.begin(8, 9);
+  sensor.begin();  // Nordic uses the board Wire pins. ESP32 keeps GPIO 8/9.
 }
 
 void loop() {

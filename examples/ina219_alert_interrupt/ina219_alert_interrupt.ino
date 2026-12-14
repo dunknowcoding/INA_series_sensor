@@ -10,7 +10,7 @@ static const float thresholdV = 5.5f;
 
 void setup() {
   Serial.begin(115200);
-  sensor.begin(8, 9);  // ESP32-C3 example pins
+  sensor.begin();  // Nordic uses the board Wire pins. ESP32 keeps GPIO 8/9.
 }
 
 void loop() {

@@ -6,15 +6,7 @@
 
 #include <Arduino.h>
 
-/**
- * Cores where Wire.begin(sda, scl) pin remapping is supported and used by InaWireBeginMapped().
- *
- * - ESP32 Arduino
- * - ArduinoNRF (ARDUINO_ARCH_NRF52)
- * - Adafruit nRF52 BSP (same macro + ARDUINO_NRF52_ADAFRUIT_FEATHER)
- * - Arduino Mbed Nano 33 BLE (ARDUINO_NANO33BLE / ARDUINO_ARCH_NRF52840)
- * - nRF5340 application targets (ARDUINO_ARCH_NRF53)
- */
+// Nordic cores vary. Only call the two-pin overload when provided.
 #if defined(ARDUINO_ARCH_ESP32) || defined(ARDUINO_ARCH_NRF52) || defined(ARDUINO_ARCH_NRF52840) \
     || defined(ARDUINO_ARCH_NRF53) || defined(ARDUINO_NRF52_ADAFRUIT_FEATHER) \
     || defined(ARDUINO_NANO33BLE)
@@ -45,3 +37,15 @@ inline bool InaBoardIsNrf() {
   return false;
 #endif
 }
+
+// The no-argument Nordic path must leave the BSP's Wire mapping intact.
+// Retain the original ESP32-C3 pins on ESP32. Fixed-pin cores ignore both.
+namespace InaBoard {
+#if INA_BOARD_IS_NRF52 || INA_BOARD_IS_NRF53
+static constexpr int kDefaultSda = -1;
+#else
+static constexpr int kDefaultSda = 8;
+#endif
+// Preserve the old begin(sda) overload. With no SDA the pair is ignored.
+static constexpr int kDefaultScl = 9;
+}  // namespace InaBoard

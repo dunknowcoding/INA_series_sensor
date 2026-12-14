@@ -17,7 +17,7 @@ static InaBridgeCh1 sensor("INA4230", "INA4230 bridge ready (CH1)", 0x40);
 void setup() {
   Serial.begin(115200);
   delay(500);
-  sensor.begin(8, 9);
+  sensor.begin();  // Nordic uses the board Wire pins. ESP32 keeps GPIO 8/9.
 }
 
 void loop() {

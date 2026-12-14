@@ -11,19 +11,38 @@
 
 #include "InaBoardCompat.h"
 
+#if INA_WIRE_SUPPORTS_PIN_REMAP
+namespace InaBoard {
+template <class Bus>
+inline auto beginMapped(Bus& bus, uint8_t sda, uint8_t scl, int)
+    -> decltype(bus.begin(sda, scl), void()) {
+  bus.begin(sda, scl);
+}
+
+template <class Bus>
+inline void beginMapped(Bus& bus, uint8_t, uint8_t, long) {
+  bus.begin();
+}
+}  // namespace InaBoard
+#endif
+
 /**
  * Start I2C at @p i2cHz.
  *
  * Notes by core:
  * - ESP32 Arduino: Wire.begin(sda,scl) is supported.
- * - ArduinoNRF, Adafruit nRF52, Mbed Nano 33 BLE, nRF5340: Wire.begin(sda,scl) is supported.
+ * - Nordic: preserve Wire defaults unless both pins and a mapped begin are available.
  * - RP2040/RP2350: pin-mapped I2C is core-specific; many cores only support Wire.begin() with fixed pins
  *   (or require using a specific Wire instance). To keep examples portable, we fall back to Wire.begin().
  * - AVR/SAMD/megaAVR: pins are fixed by the board definition; arguments are ignored.
  */
 inline void InaWireBeginMapped(int pinSda, int pinScl, uint32_t i2cHz) {
 #if INA_WIRE_SUPPORTS_PIN_REMAP
-  Wire.begin((uint8_t)pinSda, (uint8_t)pinScl);
+  if (pinSda < 0 || pinScl < 0) {
+    Wire.begin();
+  } else {
+    InaBoard::beginMapped(Wire, (uint8_t)pinSda, (uint8_t)pinScl, 0);
+  }
 #if defined(ARDUINO_ARCH_ESP32)
   /* Stuck SDA/SCL (short, missing pull-ups, bad module) otherwise can block forever. */
   Wire.setTimeOut(100);

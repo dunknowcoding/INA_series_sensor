@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <Wire.h>
+#include "InaBoardCompat.h"
 #include "InaSerialLineReader.h"
 
 /**
@@ -31,14 +32,14 @@ public:
   /**
    * @brief Initialize I2C bus, detect the chip, reset, configure ADC mode,
    *        apply calibration, and print an INFO line on Serial.
-   * @param pinSda  SDA pin (ESP32: GPIO remapping; others: ignored, uses board default).
-   * @param pinScl  SCL pin (ESP32: GPIO remapping; others: ignored, uses board default).
+   * @param pinSda  SDA pin (supply both pins for explicit mapping on supported cores).
+   * @param pinScl  SCL pin (supply both pins for explicit mapping on supported cores).
    * @param i2cHz   I2C clock frequency in Hz (default 400 kHz).
    */
-  void begin(int pinSda = 8, int pinScl = 9, uint32_t i2cHz = 400000);
+  void begin(int pinSda = InaBoard::kDefaultSda, int pinScl = InaBoard::kDefaultScl, uint32_t i2cHz = 400000);
 
   /** @brief Legacy alias for begin(). */
-  void beginI2c(int pinSda = 8, int pinScl = 9, uint32_t i2cHz = 400000) {
+  void beginI2c(int pinSda = InaBoard::kDefaultSda, int pinScl = InaBoard::kDefaultScl, uint32_t i2cHz = 400000) {
     begin(pinSda, pinScl, i2cHz);
   }
 

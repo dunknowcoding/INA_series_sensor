@@ -11,8 +11,18 @@ struct FakeWire {
   std::vector<uint8_t> received, sent;
   std::vector<std::vector<uint8_t>> transactions;
 
-  void begin() {}
-  void setClock(uint32_t) {}
+  int sda = 4, scl = 5, defaultCalls = 0, explicitCalls = 0;
+  uint32_t hz = 0;
+  void begin() { ++defaultCalls; }
+#if !defined(TEST_FIXED_WIRE)
+  void begin(uint8_t data, uint8_t clock) {
+    sda = data;
+    scl = clock;
+    ++explicitCalls;
+  }
+#endif
+  void setTimeOut(unsigned) {}
+  void setClock(uint32_t value) { hz = value; }
   void beginTransmission(uint8_t) { sent.clear(); }
   size_t write(uint8_t byte) {
     if (!acceptWrite || sent.size() >= writeCapacity) return 0;
